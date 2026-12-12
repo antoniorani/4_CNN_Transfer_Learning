@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6f9"><title>Vision AI Lab · Práctica 04</title>
 <link rel="stylesheet" href="./styles.css?v=2">
-<script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script defer src="./app.js?v=2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script defer src="./app.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
@@ -20,7 +20,7 @@
 <section class="page" data-page="0">
 <div class="intro"><p class="eyebrow">01 / DATOS</p><h1>Dos clases, miles de imágenes.</h1><p>Enseña a una red neuronal a distinguir fotografías de gatos y perros mediante aprendizaje por transferencia.</p></div>
 <div class="stats"><div><small>Entrenamiento original</small><strong>2.000</strong><span>imágenes etiquetadas</span></div><div><small>Variantes adicionales</small><strong>4.000</strong><span>solo de entrenamiento</span></div><div><small>Formato RGB</small><strong>150 × 150</strong><span>3 canales de color</span></div></div>
-<div class="panel"><div class="panel-head"><div><h2>Explora las categorías</h2><p>Selecciona una fotografía para inspeccionar sus canales.</p></div><button id="shuffle" class="secondary" disabled>Otras imágenes</button></div><div id="dataStatus" class="status" role="status">Buscando los recursos…</div><div id="gallery" class="photo-gallery"></div><div id="localBox" hidden><p class="muted">Si los recursos todavía no están publicados, puedes abrir el ZIP original localmente.</p><label class="file-label">Seleccionar ZIP de recursos<input id="localZip" type="file" accept=".zip,application/zip"></label><button id="retry" class="secondary">Reintentar carga</button></div></div>
+<div class="panel"><div class="panel-head"><div><h2>Explora las categorías</h2><p>Selecciona una fotografía para inspeccionar sus canales.</p></div><button id="shuffle" class="secondary" disabled>Otras imágenes</button></div><div id="dataStatus" class="status" role="status">Buscando los recursos…</div><div id="gallery" class="photo-gallery"></div><div id="retryBox" hidden><button id="retry" class="secondary">Reintentar carga</button></div></div>
 <div id="rgbPanel" class="panel" hidden><div class="panel-head"><div><h2>Una imagen, tres canales</h2><p>Selecciona un píxel de la fotografía para ver sus intensidades. También puedes usar las flechas del teclado.</p></div></div><div class="pixel-layout"><div><canvas id="rgbCanvas" width="150" height="150" tabindex="0" aria-label="Imagen RGB, selecciona un píxel"></canvas><p id="pixelCoord" class="muted"></p></div><div><div class="channel-buttons" id="channels"><button class="secondary" data-channel="rgb" aria-pressed="true">RGB</button><button class="secondary" data-channel="r">R</button><button class="secondary" data-channel="g">G</button><button class="secondary" data-channel="b">B</button></div><div id="rgbValues" class="rgb-values"></div><p class="muted">InceptionV3 transforma cada valor de 0–255 al intervalo −1 a 1.</p></div></div></div>
 </section>
 <section class="page" data-page="1" hidden>

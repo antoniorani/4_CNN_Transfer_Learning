@@ -55,38 +55,20 @@ function publicProvider(cat){
     async verification(name){return (await fetchOK('./assets/'+name)).arrayBuffer()}
   };
 }
-async function localProvider(file){
-  say('dataStatus','Abriendo el ZIP local…');const zip=await JSZip.loadAsync(file);
-  async function entry(path,type){const f=zip.file('assets/'+path);if(!f)throw Error('Falta assets/'+path+' en el ZIP original.');return f.async(type)}
-  const manifest=JSON.parse(await entry('manifest.json','string')), splits={};
-  for(const s of ['train','validation','test'])splits[s]=JSON.parse(await entry('features/'+s+'.json','string')).map(r=>({...r,split:s}));
-  const cat=validateCatalog({manifest,splits}), fcache=new Map(),urls=new Map();
-  return {cat,groups:groupTrain(splits.train),
-    async feature(r){const v=await cacheGet(fcache,r.split,async()=>floats(await entry('features/'+r.split+'.f32','arraybuffer'),splits[r.split].length*D));return v.subarray(r.row*D,(r.row+1)*D)},
-    image(r){return cacheGet(urls,r.image,async()=>URL.createObjectURL(new Blob([await entry(r.image,'uint8array')],{type:'image/jpeg'})))},
-    async graph(){
-      const json=JSON.parse(await entry('model/model.json','string')), specs=[],parts=[];
-      for(const g of json.weightsManifest){specs.push(...g.weights);for(const path of g.paths)parts.push(await entry('model/'+path,'uint8array'))}
-      const data=new Uint8Array(parts.reduce((s,x)=>s+x.length,0));let off=0;for(const p of parts){data.set(p,off);off+=p.length}
-      return tf.loadGraphModel({load:async()=>({...json,weightSpecs:specs,weightData:data.buffer})});
-    },
-    verification(name){return entry('verification/'+name,'arraybuffer')}
-  };
-}
 async function setSource(provider){
   source=provider;
-  try{await gallery();say('dataStatus','Recursos cargados. 7.000 ejemplos reales disponibles.');show('localBox',false)}
+  try{await gallery();say('dataStatus','Recursos cargados. 7.000 ejemplos reales disponibles.');show('retryBox',false)}
   catch(e){source=null;throw e}
 }
 async function loadPublic(){
+  say('dataStatus','Cargando las imágenes…');show('retryBox',false);
   try{
-    if(!window.JSZip)throw Error('JSZip no se ha cargado.');
+    if(!window.JSZip)throw Error('No se pudo iniciar el lector de imágenes.');
     const cat=validateCatalog(await (await fetchOK('./assets/catalog.json')).json());
     await setSource(publicProvider(cat));
-  }catch(e){source=null;say('dataStatus','Los recursos publicados todavía no están disponibles.');show('localBox',true)}
+  }catch(e){source=null;$('gallery').replaceChildren();$('shuffle').disabled=true;say('dataStatus','No se han podido cargar los recursos de la práctica. Comprueba tu conexión y reintenta. Si el problema continúa, avisa al docente.');show('retryBox',true);console.error(e)}
 }
 $('retry').onclick=()=>work(loadPublic);
-$('localZip').onchange=()=>{const f=$('localZip').files[0];if(f)work(async()=>{try{await setSource(await localProvider(f))}catch(e){say('dataStatus','No se pudo abrir el ZIP. Selecciona el archivo original.');throw e}})};
 function imgFrom(url){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=()=>rej(Error('No se pudo decodificar la imagen.'));img.src=url})}
 async function rgbFor(r){const img=await imgFrom(await source.image(r)),c=document.createElement('canvas');c.width=c.height=150;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,150,150);return ctx.getImageData(0,0,150,150)}
 function previewGroups(){return source.groups.slice(0,200)}

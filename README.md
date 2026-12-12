@@ -13,7 +13,7 @@ Laboratorio estático de CNN y transfer learning: gatos y perros, InceptionV3 co
 
 URL prevista: https://antoniorani.github.io/4_CNN_Transfer_Learning/
 
-También se puede probar sin publicar los recursos: abre la web y selecciona el ZIP original vision_ai_lab_assets.zip en la primera pantalla. Los archivos se leen localmente, no se envían a un servidor.
+La publicación de los recursos es una operación única del docente. Los alumnos no necesitan descargar, descomprimir ni seleccionar ningún archivo de datos: la web los carga automáticamente desde GitHub Pages según los necesita. La única selección de archivo que aparece en la práctica es la fotografía propia opcional del paso 6.
 
 ## Diseño
 
