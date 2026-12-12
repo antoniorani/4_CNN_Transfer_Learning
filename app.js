@@ -112,6 +112,7 @@ function renderRGB(){
 }
 $('channels').querySelectorAll('button').forEach(b=>b.onclick=()=>{rgbChannel=b.dataset.channel;renderRGB()});
 $('rgbCanvas').onpointerdown=e=>{const r=e.target.getBoundingClientRect();pixel=[Math.max(0,Math.min(149,Math.floor((e.clientX-r.left)*150/r.width))),Math.max(0,Math.min(149,Math.floor((e.clientY-r.top)*150/r.height)))];renderRGB()};
+$('rgbCanvas').onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();pixel=[Math.max(0,Math.min(149,pixel[0]+d[0])),Math.max(0,Math.min(149,pixel[1]+d[1]))];renderRGB()};
 const kernels={identity:[0,0,0,0,1,0,0,0,0],edge:[-1,-1,-1,-1,8,-1,-1,-1,-1],blur:Array(9).fill(1/9),sharpen:[0,-1,0,-1,5,-1,0,-1,0],sobel:[-1,0,1,-2,0,2,-1,0,1]};
 function convolve(a,w,h,k){const out=new Float32Array((w-2)*(h-2));for(let y=0;y<h-2;y++)for(let x=0;x<w-2;x++){let v=0;for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++)v+=a[(y+dy)*w+x+dx]*k[dy*3+dx];out[y*(w-2)+x]=v}return out}
 function pool(a,w,h,kind){const nw=Math.floor(w/2),nh=Math.floor(h/2),out=new Float32Array(nw*nh);for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const i=y*2*w+x*2,vals=[a[i],a[i+1],a[i+w],a[i+w+1]];out[y*nw+x]=kind==='max'?Math.max(...vals):vals.reduce((s,v)=>s+v,0)/4}return out}
@@ -124,11 +125,17 @@ function renderConv(){
   if(['edge','sobel'].includes($('kernel').value)){min=Infinity;max=-Infinity;for(const v of a){min=Math.min(min,v);max=Math.max(max,v)}}
   paintGray($('convOriginal'),g,0,255);paintGray($('convMap'),a,min,max);paintGray($('poolMap'),p,min,max);
 }
-async function otherConv(){convPixels=await rgbFor(random(previewGroups())[0]);renderConv()}
+async function otherConv(){
+  const r=random(previewGroups())[0];convPixels=await rgbFor(r);renderConv();
+  const v=await source.feature(r);let max=0,zeros=0;for(const x of v){max=Math.max(max,x);if(x===0)zeros++}
+  const canvas=$('featureCanvas'),ctx=canvas.getContext('2d'),im=ctx.createImageData(64,32);
+  for(let i=0;i<v.length;i++){const t=Math.max(0,Math.min(1,v[i]/Math.max(.0001,max)));im.data.set([Math.round(238-222*t),Math.round(244-135*t),Math.round(243-138*t),255],i*4)}
+  ctx.putImageData(im,0,0);say('featureStats','2.048 valores · '+fmt(zeros)+' ceros · máximo '+dec(max));
+}
 $('otherConv').onclick=()=>work(otherConv);$('kernel').onchange=renderConv;$('pool').onchange=renderConv;
 function renderCounts(){const n=+$('trainSize').value,a=+$('augmentation').value;say('trainCount',fmt(n*(1+a)));say('trainBreakdown',fmt(n)+' originales + '+fmt(n*a)+' variantes')}
 async function otherAug(){
-  const g=random(previewGroups()),urls=await Promise.all(g.map(r=>source.image(r))),box=$('augGallery');box.replaceChildren();
+  const g=random(source.groups.slice(0,Math.min(200,+$('trainSize').value))),urls=await Promise.all(g.map(r=>source.image(r))),box=$('augGallery');box.replaceChildren();
   g.forEach((r,i)=>{const fig=document.createElement('figure'),im=document.createElement('img');im.src=urls[i];im.alt=names[r.label]+(r.variant?' transformado':' original');const caption=document.createElement('figcaption'),b=document.createElement('b');b.textContent=r.variant?'Variante '+r.variant:'Original · '+names[r.label];caption.append(b);if(r.transform){const t=r.transform;caption.append('Rotación '+Math.round(t.theta)+'° · zoom '+Number(t.zx).toFixed(2)+'×'+(t.flip_horizontal?' · reflejo':''))}fig.append(im,caption);box.append(fig)});
 }
 $('otherAug').onclick=()=>work(otherAug);
@@ -266,5 +273,5 @@ async function photo(file){
     const v=await extract(graph,raw),p=probability(v);$('photoImage').src=ownUrl;showProbs('photoProbs',p);show('photoResult',true);say('photoStatus','Predicción realizada con InceptionV3 y tu clasificador.')
   }catch(e){say('photoStatus','No se pudo procesar la fotografía. Puedes reintentar o usar el conjunto de prueba.');throw e}
 }
-$('userPhoto').onchange=()=>{const f=$('userPhoto').files[0];if(f)work(()=>photo(f))};
+$('userPhoto').onchange=()=>{const f=$('userPhoto').files[0];if(f){$('userPhoto').value='';work(()=>photo(f))}};
 units();renderCounts();renderNetwork();renderRun();charts();refreshNav();work(loadPublic);
