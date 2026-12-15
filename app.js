@@ -224,9 +224,9 @@ function renderNetwork(){
   say('headOverview',c.layers.length===0?'Sin capas ocultas · '+(c.out?fmt(c.out)+' de salida':'salida por configurar'):c.layers.length+' '+(c.layers.length===1?'capa oculta':'capas ocultas')+' · '+(c.layers.every(l=>l.units&&l.activation)&&c.out&&c.outAct?'configuradas':'por configurar'));say('epochValue',c.epochs);renderParamSummary(p);say('architecture',vals.map(n=>n??'?').join(' → '));
   show('heavyWarning',p!==null&&p*c.size*(1+c.aug)*c.epochs>10e9);
   const cols=vals.map((n,i)=>{const k=n===null?1:Math.min(n,7);return{x:60+i*600/(vals.length-1),ys:Array.from({length:k},(_,j)=>k===1?115:48+j*134/(k-1)),n}});
-  cols.slice(0,-1).forEach((a,i)=>{const b=cols[i+1];if(a.n===null||b.n===null)return;a.ys.forEach(y=>b.ys.forEach(z=>s.append(svg('line',{x1:a.x,y1:y,x2:b.x,y2:z,stroke:'#a6b4c0','stroke-opacity':.32,'stroke-width':.8}))))});
-  cols.forEach((a,i)=>{const input=i===0,output=i===cols.length-1,fill=input?'#94a5b6':output?'#106d69':'#7868ba';
-    a.ys.forEach(y=>s.append(svg('circle',{cx:a.x,cy:y,r:a.n===null?14:8,fill:a.n===null?'#f8fafb':fill,stroke:a.n===null?'#94a5b6':'#fff','stroke-dasharray':a.n===null?'4 3':'none','stroke-width':1.3})));
+  cols.slice(0,-1).forEach((a,i)=>{const b=cols[i+1];if(a.n===null||b.n===null)return;a.ys.forEach(y=>b.ys.forEach(z=>s.append(svg('line',{x1:a.x,y1:y,x2:b.x,y2:z,stroke:'#a89bc9','stroke-opacity':.38,'stroke-width':.8}))))});
+  cols.forEach((a,i)=>{const input=i===0,output=i===cols.length-1,fill=input?'#94a5b6':output?'#655098':'#7868ba';
+    a.ys.forEach(y=>s.append(svg('circle',{cx:a.x,cy:y,r:a.n===null?14:8,fill:a.n===null?'#f8fafb':fill,stroke:a.n===null?'#9b8cbf':'#fff','stroke-dasharray':a.n===null?'4 3':'none','stroke-width':1.3})));
     if(a.n===null)s.append(svg('text',{x:a.x,y:120,'text-anchor':'middle','font-size':15},'?'));
     s.append(svg('text',{x:a.x,y:19,'text-anchor':'middle','font-size':15,'font-weight':650},input?'Entrada':output?'Salida':'Capa '+i),svg('text',{x:a.x,y:209,'text-anchor':'middle','font-size':15,'font-weight':700},a.n===null?'—':fmt(a.n)),svg('text',{x:a.x,y:228,'text-anchor':'middle','font-size':12},input?'Promedio global':acts[output?c.outAct:c.layers[i-1].activation]??'Pendiente'));
   });
