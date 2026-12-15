@@ -166,6 +166,18 @@ function units(){
     }row.append(heading,fields);box.append(row);
   }
 }
+// Original Keras InceptionV3, include_top=false; all layers frozen.
+const FROZEN_PARAMS=21802784;
+function paramSummary(p){
+  return {trainable:p,frozen:FROZEN_PARAMS,total:p===null?null:FROZEN_PARAMS+p};
+}
+function renderParamSummary(p){
+  const n=paramSummary(p), f=v=>v===null?'—':new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(v);
+  for(const id of ['baseParamCount','baseTotal','frozenTotal'])say(id,f(n.frozen));
+  for(const id of ['paramCount','headTotal','trainableTotal'])say(id,f(n.trainable));
+  say('allParams',f(n.total));
+  say('paramExplanation',p===null?'Selecciona las neuronas de todas las capas para calcular el total de parámetros.':'Solo entrenaremos '+new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(100*n.trainable/n.total)+' % de los parámetros de nuestra red. El resto permanece congelado.');
+}
 function params(c){const sizes=[D,...c.layers.map(x=>x.units),c.out];return sizes.some(x=>!Number.isInteger(x)||x<1)?null:sizes.slice(1).reduce((a,n,i)=>a+(sizes[i]+1)*n,0)}
 function svg(tag,attr,txt){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attr).forEach(([k,v])=>n.setAttribute(k,v));if(txt!==undefined)n.textContent=txt;return n}
 
@@ -209,7 +221,7 @@ function initFunnel(){
 }
 function renderNetwork(){
   const c=cfg(),p=params(c),vals=[D,...c.layers.map(l=>l.units),c.out],s=$('network');s.replaceChildren();
-  say('headOverview',c.layers.length===0?'Sin capas ocultas · '+(c.out?fmt(c.out)+' de salida':'salida por configurar'):c.layers.length+' '+(c.layers.length===1?'capa oculta':'capas ocultas')+' · '+(c.layers.every(l=>l.units&&l.activation)&&c.out&&c.outAct?'configuradas':'por configurar'));say('epochValue',c.epochs);say('paramCount',p===null?'—':fmt(p));say('architecture',vals.map(n=>n??'?').join(' → '));
+  say('headOverview',c.layers.length===0?'Sin capas ocultas · '+(c.out?fmt(c.out)+' de salida':'salida por configurar'):c.layers.length+' '+(c.layers.length===1?'capa oculta':'capas ocultas')+' · '+(c.layers.every(l=>l.units&&l.activation)&&c.out&&c.outAct?'configuradas':'por configurar'));say('epochValue',c.epochs);renderParamSummary(p);say('architecture',vals.map(n=>n??'?').join(' → '));
   show('heavyWarning',p!==null&&p*c.size*(1+c.aug)*c.epochs>10e9);
   const cols=vals.map((n,i)=>{const k=n===null?1:Math.min(n,7);return{x:60+i*600/(vals.length-1),ys:Array.from({length:k},(_,j)=>k===1?115:48+j*134/(k-1)),n}});
   cols.slice(0,-1).forEach((a,i)=>{const b=cols[i+1];if(a.n===null||b.n===null)return;a.ys.forEach(y=>b.ys.forEach(z=>s.append(svg('line',{x1:a.x,y1:y,x2:b.x,y2:z,stroke:'#a6b4c0','stroke-opacity':.32,'stroke-width':.8}))))});

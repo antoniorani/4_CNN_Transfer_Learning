@@ -26,7 +26,7 @@ La aplicación carga automáticamente los recursos publicados. Los alumnos no ti
 
 ## Diseño
 
-El paso 4 explica ImageNet, InceptionV3 y transfer learning, representa la base congelada, el promedio global y el clasificador entrenable, y permite explorar las dimensiones reales de los 11 módulos Inception para la entrada de 150 × 150. Se incluye el detalle de las cuatro ramas de mixed0.
+El paso 4 explica ImageNet, InceptionV3 y transfer learning, representa la base congelada, el promedio global y el clasificador entrenable, y permite explorar las dimensiones reales de los 11 módulos Inception para la entrada de 150 × 150. Al final se muestra el recuento dinámico de parámetros entrenables, congelados y totales (21.802.784 parámetros de la base original de Keras).
 
 Recorrido: explorar imágenes, preparar datos, experimentar con convoluciones y pooling, diseñar la red, entrenar y evaluar. El número de originales se selecciona entre 100 y 2.000 en incrementos de 100 para mantener ambas clases equilibradas.
 
