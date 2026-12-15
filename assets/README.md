@@ -1,7 +1,10 @@
 # Recursos de Vision AI Lab
 
-Descomprime el paquete `vision_ai_lab_github_assets.zip` y sube aquí todos los archivos que contiene, directamente (sin una carpeta adicional). El catálogo debe quedar en `assets/catalog.json`, y `assets/model.json` junto a sus shards. El paquete contiene los recursos auténticos del notebook, reagrupados para descarga selectiva. No subas el ZIP de 200 MB.
+Elige uno de estos formatos:
+
+- Original de Colab: copia todo el contenido de la carpeta assets del ZIP original a esta carpeta, conservando features/, images/, model/, verification/ y manifest.json. Usa GitHub Desktop debido al tamaño de train.f32.
+- Agrupado: sube los 54 archivos preparados, directamente a esta carpeta. catalog.json y model.json deben estar al mismo nivel que sus archivos de datos.
+
+No hace falta subir ambos formatos, ni subir el ZIP grande, ni utilizar tokens. La web carga los datos automáticamente.
 
 Antes de publicar fotografías en un repositorio público, confirma los derechos de redistribución.
-
-Una vez publicados los archivos, la web los carga automáticamente. No se ofrece carga manual de datos a los alumnos.

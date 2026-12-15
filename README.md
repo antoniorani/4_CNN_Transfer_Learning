@@ -4,21 +4,30 @@ Autor: Antonio Ramos Nieto. Curso de IA y Estadística de Datos.
 
 Laboratorio estático de CNN y transfer learning: gatos y perros, InceptionV3 congelada, Global Average Pooling, entrenamiento real del clasificador binario en TensorFlow.js y predicción de imágenes propias.
 
-## Publicación
+## Publicación manual (solo docente)
 
-1. Descomprime el paquete **vision_ai_lab_github_assets.zip** generado a partir de los recursos del docente.
-2. En [assets](./assets), usa Add file → Upload files y arrastra todos los archivos descomprimidos directamente dentro de esa carpeta (no subas el ZIP grande). No cambies nombres. El catálogo, las características, las fotos y los 21 shards deben quedar juntos.
-3. Antes de publicar, confirma que dispones de derechos para redistribuir las fotografías y revisa la atribución de los pesos de InceptionV3. Consulta assets/origen.txt.
-4. Settings → Pages → Deploy from a branch → main → / (root).
+La web admite dos formatos. Elige uno, no hace falta subir ambos. Confirma los derechos de redistribución de las fotografías y la atribución de los pesos antes de publicar en este repositorio público.
 
-URL prevista: https://antoniorani.github.io/4_CNN_Transfer_Learning/
+### Opción A: ZIP original (GitHub Desktop)
 
-La publicación de los recursos es una operación única del docente. Los alumnos no necesitan descargar, descomprimir ni seleccionar ningún archivo de datos: la web los carga automáticamente desde GitHub Pages según los necesita. La única selección de archivo que aparece en la práctica es la fotografía propia opcional del paso 6.
+Descomprime el ZIP original `vision_ai_lab_assets.zip`. Clona este repositorio con GitHub Desktop, copia el contenido de su carpeta `assets` a la carpeta `assets` del repositorio, conservando las subcarpetas `features`, `images`, `model`, `verification` y los ficheros `manifest.json`, `checksums.json`, `README.txt`. Haz Commit to main y Push origin. No subas el ZIP entero. No necesita tokens ni notebooks. El fichero train.f32 (49.152.000 bytes) supera el límite de subida por navegador, por eso se usa Desktop.
+
+### Opción B: recursos agrupados (subida por navegador)
+
+Descomprime los paquetes pequeños preparados a partir del ZIP original. Copia los 54 archivos resultantes directamente a `assets/`, sin subcarpetas extra. En GitHub, Add file → Upload files → Commit changes. Deben existir `assets/catalog.json`, los pares de archivos .f32/.zip, `assets/model.json` y sus 21 shards, los archivos de verificación y origen.txt.
+
+### GitHub Pages
+
+Settings → Pages → Deploy from a branch → main → / (root) → Save.
+
+URL: https://antoniorani.github.io/4_CNN_Transfer_Learning/
+
+La aplicación carga automáticamente los recursos publicados. Los alumnos no tienen que descargar ni cargar archivos de datos. Solo pueden seleccionar opcionalmente una fotografía propia en el paso 6.
 
 ## Diseño
 
 - 2.000 originales de entrenamiento, dos variantes por original, 500 validación, 500 test.
-- Las muestras de entrenamiento se eligen de forma equilibrada; solo se descargan los bloques de características necesarios. Las variantes pertenecen únicamente a entrenamiento.
+- Las muestras de entrenamiento se eligen de forma equilibrada; en el formato agrupado solo se descargan los bloques de características necesarios; en el original se carga el conjunto correspondiente. Las variantes pertenecen únicamente a entrenamiento.
 - Características reales de 2.048 dimensiones, float32 little-endian. Gato=0, perro=1.
 - Cada alumno entrena una nueva cabeza densa (Adam, 0,001, lotes de 32, entropía cruzada binaria). No se entrena InceptionV3.
 - La inferencia con fotos del conjunto de test utiliza las características precalculadas; para fotos nuevas se carga el GraphModel original de InceptionV3 (unos 87 MB) bajo demanda. Entrada RGB 150×150, 0–255; el modelo incorpora la normalización.

@@ -55,6 +55,26 @@ function publicProvider(cat){
     async verification(name){return (await fetchOK('./assets/'+name)).arrayBuffer()}
   };
 }
+// The original Colab archive can also be extracted unchanged in assets/.
+async function originalProvider(){
+  const manifest=await (await fetchOK('./assets/manifest.json')).json();
+  const splits={};
+  for(const s of ['train','validation','test']){
+    const rows=await (await fetchOK('./assets/features/'+s+'.json')).json();
+    splits[s]=rows.map(r=>({...r,split:s}));
+    if(splits[s].some(r=>!Number.isInteger(r.row)||r.row<0||r.row>=rows.length))throw Error('Índice de características inválido: '+s);
+  }
+  const cat=validateCatalog({manifest,splits}),fcache=new Map();
+  return {cat,groups:groupTrain(splits.train),
+    async feature(r){
+      const v=await cacheGet(fcache,r.split,async()=>floats(await (await fetchOK('./assets/features/'+r.split+'.f32')).arrayBuffer(),splits[r.split].length*D));
+      return v.subarray(r.row*D,(r.row+1)*D);
+    },
+    image(r){return Promise.resolve('./assets/'+r.image)},
+    graph(){return tf.loadGraphModel('./assets/model/model.json')},
+    async verification(name){return (await fetchOK('./assets/verification/'+name)).arrayBuffer()}
+  };
+}
 async function setSource(provider){
   source=provider;
   try{await gallery();say('dataStatus','Recursos cargados. 7.000 ejemplos reales disponibles.');show('retryBox',false)}
@@ -63,9 +83,14 @@ async function setSource(provider){
 async function loadPublic(){
   say('dataStatus','Cargando las imágenes…');show('retryBox',false);
   try{
-    if(!window.JSZip)throw Error('No se pudo iniciar el lector de imágenes.');
-    const cat=validateCatalog(await (await fetchOK('./assets/catalog.json')).json());
-    await setSource(publicProvider(cat));
+    const response=await fetch('./assets/catalog.json');
+    if(response.ok){
+      if(!window.JSZip)throw Error('No se pudo iniciar el lector de imágenes.');
+      const cat=validateCatalog(await response.json());
+      await setSource(publicProvider(cat));
+    }else if(response.status===404){
+      await setSource(await originalProvider());
+    }else throw Error('No se pudo consultar el catálogo (HTTP '+response.status+').');
   }catch(e){source=null;$('gallery').replaceChildren();$('shuffle').disabled=true;say('dataStatus','No se han podido cargar los recursos de la práctica. Comprueba tu conexión y reintenta. Si el problema continúa, avisa al docente.');show('retryBox',true);console.error(e)}
 }
 $('retry').onclick=()=>work(loadPublic);
@@ -76,7 +101,7 @@ async function gallery(){
   const box=$('gallery');box.replaceChildren();
   const pool=previewGroups(), picked=[];
   for(let label=0;label<2;label++){const a=pool.filter(g=>g[0].label===label);for(let k=0;k<4;k++){const i=Math.floor(Math.random()*a.length);picked.push(a.splice(i,1)[0][0])}}
-  const urls=await Promise.all(picked.map(r=>source.image(r)));
+  const urls=await Promise.all(picked.map(r=>source.image(r)));await Promise.all(urls.map(imgFrom));
   picked.forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.className='photo-tile';const img=document.createElement('img');img.alt=names[r.label];img.src=urls[i];const label=document.createElement('span');label.textContent=names[r.label];b.append(img,label);b.onclick=()=>work(()=>inspect(r));box.append(b)});
   $('shuffle').disabled=false;
 }
