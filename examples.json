@@ -1,0 +1,14 @@
+[
+  {
+    "label": 0,
+    "image": "images/test/test-00001-v0.jpg",
+    "rgb": "example-0.rgb",
+    "expected": "example-0.f32"
+  },
+  {
+    "label": 1,
+    "image": "images/test/test-00000-v0.jpg",
+    "rgb": "example-1.rgb",
+    "expected": "example-1.f32"
+  }
+]
