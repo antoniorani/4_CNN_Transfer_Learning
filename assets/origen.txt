@@ -1,0 +1,4 @@
+Vision AI Lab — Autor: Antonio Ramos Nieto
+Dataset: https://download.mlcc.google.com/mledu-datasets/cats_and_dogs_filtered.zip
+Pesos: Keras InceptionV3 / ImageNet.
+Revisar derechos de redistribución de las fotografías antes de publicarlas.
