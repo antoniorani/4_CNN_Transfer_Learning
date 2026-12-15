@@ -168,16 +168,55 @@ function units(){
 }
 function params(c){const sizes=[D,...c.layers.map(x=>x.units),c.out];return sizes.some(x=>!Number.isInteger(x)||x<1)?null:sizes.slice(1).reduce((a,n,i)=>a+(sizes[i]+1)*n,0)}
 function svg(tag,attr,txt){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attr).forEach(([k,v])=>n.setAttribute(k,v));if(txt!==undefined)n.textContent=txt;return n}
+
+const inceptionStages=[
+ {title:'Imagen RGB',short:'Entrada',shape:[150,150,3],size:71,depth:3,note:'La fotografía de entrada tiene tres canales (rojo, verde y azul). Antes de las convoluciones, los valores se normalizan.',rows:[['Imagen de entrada','150 × 150 × 3'],['Normalización','150 × 150 × 3']]},
+ {title:'Convoluciones iniciales',short:'Inicio',shape:[35,35,64],size:49,depth:7,note:'Los primeros filtros y el max pooling reducen la resolución de la imagen. Se empieza a responder a patrones visuales sencillos.',rows:[['Conv 3 × 3 · paso 2','74 × 74 × 32'],['Conv 3 × 3','72 × 72 × 32'],['Conv 3 × 3','72 × 72 × 64'],['Max pooling 3 × 3 · paso 2','35 × 35 × 64']]},
+ {title:'Fin del bloque inicial',short:'Inicio (II)',shape:[16,16,192],size:37,depth:12,note:'Antes de entrar en los módulos Inception, la red vuelve a reducir el tamaño espacial y aumenta el número de canales.',rows:[['Conv 1 × 1','35 × 35 × 80'],['Conv 3 × 3','33 × 33 × 192'],['Max pooling 3 × 3 · paso 2','16 × 16 × 192']]},
+ {title:'Módulos mixed0–2',short:'Inception A',shape:[16,16,288],size:37,depth:18,note:'Tres módulos que combinan varias ramas de convolución y pooling. La resolución se mantiene, pero se amplía el número de canales.',rows:[['mixed0 · 4 ramas','16 × 16 × 256'],['mixed1 · 4 ramas','16 × 16 × 288'],['mixed2 · 4 ramas','16 × 16 × 288']]},
+ {title:'Módulos mixed3–7',short:'Inception B',shape:[7,7,768],size:24,depth:25,note:'mixed3 reduce la resolución; mixed4 a mixed7 mantienen el tamaño y combinan filtros, entre ellos los de 1 × 7 y 7 × 1.',rows:[['mixed3 · reducción','7 × 7 × 768'],['mixed4','7 × 7 × 768'],['mixed5','7 × 7 × 768'],['mixed6','7 × 7 × 768'],['mixed7','7 × 7 × 768']]},
+ {title:'Módulos mixed8–10',short:'Inception C',shape:[3,3,2048],size:16,depth:35,note:'mixed8 reduce la resolución a 3 × 3. Los dos últimos módulos combinan ramas para alcanzar 2.048 canales.',rows:[['mixed8 · reducción','3 × 3 × 1.280'],['mixed9','3 × 3 × 2.048'],['mixed10','3 × 3 × 2.048']]},
+ {title:'Global Average Pooling',short:'Promedio global',shape:[2048],size:0,depth:0,note:'Cada uno de los 2.048 canales contiene 3 × 3 valores. Calculamos un promedio por canal y obtenemos 2.048 números, que se conectan a las capas densas.',rows:[['Promedio de los 9 valores de cada canal','2.048 valores']]}
+];
+function inceptionShape(s){return s.length===1?fmt(s[0])+' valores':s.map(fmt).join(' × ')}
+function stageGraphic(stage){
+  const picture=svg('svg',{viewBox:'0 0 120 102','aria-hidden':'true'});
+  if(stage.shape.length===1){
+    for(let i=0;i<9;i++)picture.append(svg('rect',{x:51,y:8+i*9,width:18,height:6,rx:2,fill:'#a2afbf'}));
+    picture.append(svg('text',{x:80,y:49,'font-size':15,fill:'#66798c'},'…'));return picture;
+  }
+  const k=stage.size,d=stage.depth,x=(120-k-d)/2,y=(102-k-d*.58)/2+d*.58,t=stage===inceptionStages[0],front=t?'#dce7ed':'#b4dcd4',side=t?'#bacbd6':'#78b6a9',top=t?'#eaf1f4':'#e0f2ed',stroke=t?'#93a8b8':'#4c9185';
+  picture.append(svg('path',{d:'M'+x+' '+y+'l'+d+' '+(-d*.58)+'h'+k+'l'+(-d)+' '+(d*.58)+'z',fill:top,stroke,'stroke-width':1}),svg('path',{d:'M'+(x+k)+' '+y+'l'+d+' '+(-d*.58)+'v'+k+'l'+(-d)+' '+(d*.58)+'z',fill:side,stroke,'stroke-width':1}),svg('rect',{x,y,width:k,height:k,fill:front,stroke,'stroke-width':1,rx:1}));
+  for(let i=1;i<Math.min(5,Math.round(k/8));i++){let a=k*i/Math.min(5,Math.round(k/8));picture.append(svg('path',{d:'M'+(x+a)+' '+y+'v'+k+'M'+x+' '+(y+a)+'h'+k,stroke,'stroke-width':.45,opacity:.6,fill:'none'}))}
+  return picture;
+}
+function stageTable(rows){const t=document.createElement('table');t.className='funnel-table';const head=t.createTHead().insertRow();['Operación / bloque','Dimensión de salida'].forEach(v=>{const th=document.createElement('th');th.textContent=v;head.append(th)});const body=t.createTBody();rows.forEach(row=>{const tr=body.insertRow();row.forEach(v=>tr.insertCell().textContent=v)});return t}
+function selectStage(index){
+  const stage=inceptionStages[index],box=$('funnelDetail');
+  $('funnelStages').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  const title=document.createElement('h3');title.textContent=stage.title;
+  const note=document.createElement('p');note.textContent=stage.note;
+  box.replaceChildren(title,note,stageTable(stage.rows));
+}
+function initFunnel(){
+  const stages=$('funnelStages');stages.replaceChildren();
+  inceptionStages.forEach((stage,i)=>{const b=document.createElement('button');b.type='button';b.className='funnel-stage'+(i===0||i===6?' stage-neutral':'');b.setAttribute('aria-pressed','false');
+    const title=document.createElement('strong');title.textContent=stage.short;
+    const dim=document.createElement('small');dim.textContent=inceptionShape(stage.shape);
+    b.append(stageGraphic(stage),title,dim);b.onclick=()=>selectStage(i);stages.append(b);
+  });
+  $('funnelAll').replaceChildren(stageTable(inceptionStages.flatMap(s=>s.rows)));selectStage(3);
+}
 function renderNetwork(){
   const c=cfg(),p=params(c),vals=[D,...c.layers.map(l=>l.units),c.out],s=$('network');s.replaceChildren();
-  say('epochValue',c.epochs);say('paramCount',p===null?'—':fmt(p));say('architecture',vals.map(n=>n??'?').join(' → '));
+  say('headOverview',c.layers.length===0?'Sin capas ocultas · '+(c.out?fmt(c.out)+' de salida':'salida por configurar'):c.layers.length+' '+(c.layers.length===1?'capa oculta':'capas ocultas')+' · '+(c.layers.every(l=>l.units&&l.activation)&&c.out&&c.outAct?'configuradas':'por configurar'));say('epochValue',c.epochs);say('paramCount',p===null?'—':fmt(p));say('architecture',vals.map(n=>n??'?').join(' → '));
   show('heavyWarning',p!==null&&p*c.size*(1+c.aug)*c.epochs>10e9);
   const cols=vals.map((n,i)=>{const k=n===null?1:Math.min(n,7);return{x:60+i*600/(vals.length-1),ys:Array.from({length:k},(_,j)=>k===1?115:48+j*134/(k-1)),n}});
   cols.slice(0,-1).forEach((a,i)=>{const b=cols[i+1];if(a.n===null||b.n===null)return;a.ys.forEach(y=>b.ys.forEach(z=>s.append(svg('line',{x1:a.x,y1:y,x2:b.x,y2:z,stroke:'#a6b4c0','stroke-opacity':.32,'stroke-width':.8}))))});
   cols.forEach((a,i)=>{const input=i===0,output=i===cols.length-1,fill=input?'#94a5b6':output?'#106d69':'#7868ba';
     a.ys.forEach(y=>s.append(svg('circle',{cx:a.x,cy:y,r:a.n===null?14:8,fill:a.n===null?'#f8fafb':fill,stroke:a.n===null?'#94a5b6':'#fff','stroke-dasharray':a.n===null?'4 3':'none','stroke-width':1.3})));
     if(a.n===null)s.append(svg('text',{x:a.x,y:120,'text-anchor':'middle','font-size':15},'?'));
-    s.append(svg('text',{x:a.x,y:19,'text-anchor':'middle','font-size':15,'font-weight':650},input?'Entrada':output?'Salida':'Capa '+i),svg('text',{x:a.x,y:209,'text-anchor':'middle','font-size':15,'font-weight':700},a.n===null?'—':fmt(a.n)),svg('text',{x:a.x,y:228,'text-anchor':'middle','font-size':12},input?'Características':acts[output?c.outAct:c.layers[i-1].activation]??'Pendiente'));
+    s.append(svg('text',{x:a.x,y:19,'text-anchor':'middle','font-size':15,'font-weight':650},input?'Entrada':output?'Salida':'Capa '+i),svg('text',{x:a.x,y:209,'text-anchor':'middle','font-size':15,'font-weight':700},a.n===null?'—':fmt(a.n)),svg('text',{x:a.x,y:228,'text-anchor':'middle','font-size':12},input?'Promedio global':acts[output?c.outAct:c.layers[i-1].activation]??'Pendiente'));
   });
 }
 function describe(c){return fmt(c.size*(1+c.aug))+' ejemplos · '+(c.layers.map(l=>(l.units??'?')+' '+(acts[l.activation]??'pendiente')).join(' / ')||'Sin capas ocultas')+' · '+(c.out??'?')+' '+(acts[c.outAct]??'pendiente')}
@@ -212,7 +251,7 @@ async function train(){
   const c=cfg();training=true;stopped=false;dispose();resetEval();resetMetrics(c);$('start').disabled=true;$('stop').disabled=false;
   let tx,ty,vx,vy;
   try{
-    say('trainStatus','Cargando características de InceptionV3…');await tf.ready();await tf.nextFrame();
+    say('trainStatus','Preparando los datos de entrenamiento…');await tf.ready();await tf.nextFrame();
     [tx,ty]=await tensors(selected(c),true);[vx,vy]=await tensors(source.cat.splits.validation,true);
     if(stopped)throw Error('Entrenamiento detenido.');
     [model,opt]=makeModel(c);modelCfg=c;
@@ -253,7 +292,7 @@ async function extract(graph,raw){
   finally{x.dispose();if(result)tf.dispose(result)}
 }
 async function getExtractor(){
-  if(extractor)return extractor;say('photoStatus','Cargando InceptionV3 y comprobando sus características…');
+  if(extractor)return extractor;say('photoStatus','Cargando y comprobando InceptionV3…');
   let graph;
   try{
     graph=await source.graph();
@@ -268,11 +307,11 @@ let ownUrl=null;
 async function photo(file){
   if(!trained)return;show('photoResult',false);
   try{
-    const graph=await getExtractor();say('photoStatus','Extrayendo características de la fotografía…');
+    const graph=await getExtractor();say('photoStatus','Procesando la fotografía con InceptionV3…');
     if(ownUrl)URL.revokeObjectURL(ownUrl);ownUrl=URL.createObjectURL(file);const im=await imgFrom(ownUrl),canvas=document.createElement('canvas');canvas.width=canvas.height=150;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,150,150);ctx.drawImage(im,0,0,150,150);const rgba=ctx.getImageData(0,0,150,150).data,raw=new Float32Array(150*150*3);
     for(let i=0,j=0;i<rgba.length;i+=4){raw[j++]=rgba[i];raw[j++]=rgba[i+1];raw[j++]=rgba[i+2]}
     const v=await extract(graph,raw),p=probability(v);$('photoImage').src=ownUrl;showProbs('photoProbs',p);show('photoResult',true);say('photoStatus','Predicción realizada con InceptionV3 y tu clasificador.')
   }catch(e){say('photoStatus','No se pudo procesar la fotografía. Puedes reintentar o usar el conjunto de prueba.');throw e}
 }
 $('userPhoto').onchange=()=>{const f=$('userPhoto').files[0];if(f){$('userPhoto').value='';work(()=>photo(f))}};
-units();renderCounts();renderNetwork();renderRun();charts();refreshNav();work(loadPublic);
+units();initFunnel();renderCounts();renderNetwork();renderRun();charts();refreshNav();work(loadPublic);
