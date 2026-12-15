@@ -1,4 +1,4 @@
-# Vision AI Lab · Práctica 04
+# Vision AI Lab
 
 Autor: Antonio Ramos Nieto. Curso de IA y Estadística de Datos.
 
@@ -25,6 +25,8 @@ URL: https://antoniorani.github.io/4_CNN_Transfer_Learning/
 La aplicación carga automáticamente los recursos publicados. Los alumnos no tienen que descargar ni cargar archivos de datos. Solo pueden seleccionar opcionalmente una fotografía propia en el paso 6.
 
 ## Diseño
+
+Recorrido: explorar imágenes, preparar datos, experimentar con convoluciones y pooling, diseñar la red, entrenar y evaluar. El número de originales se selecciona entre 100 y 2.000 en incrementos de 100 para mantener ambas clases equilibradas.
 
 - 2.000 originales de entrenamiento, dos variantes por original, 500 validación, 500 test.
 - Las muestras de entrenamiento se eligen de forma equilibrada; en el formato agrupado solo se descargan los bloques de características necesarios; en el original se carga el conjunto correspondiente. Las variantes pertenecen únicamente a entrenamiento.

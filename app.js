@@ -22,8 +22,8 @@ async function goto(i){
   if(i>=4&&!validate(false)){await goto(3);validate(true);return}
   clearError();page=i;pages.forEach((p,j)=>p.hidden=i!==j);say('stepLabel','PASO '+(i+1)+' DE 6');$('stepProgress').style.width=(i+1)*100/6+'%';
   refreshNav();window.scrollTo({top:0,behavior:'instant'});const h=pages[i].querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});
-  if(i===1&&!convPixels)await work(otherConv);
-  if(i===2&&!$('augGallery').children.length)await work(otherAug);
+  if(i===1&&!$('augGallery').children.length)await work(otherAug);
+  if(i===2&&!convPixels)await work(otherConv);
   if(i===3)renderNetwork();
   if(i===4)renderRun();
   if(i===5&&(!testRecord||!$('testImage').getAttribute('src')))await work(otherTest);
@@ -77,7 +77,7 @@ async function originalProvider(){
 }
 async function setSource(provider){
   source=provider;
-  try{await gallery();say('dataStatus','Recursos cargados. 7.000 ejemplos reales disponibles.');show('retryBox',false)}
+  try{await gallery();say('dataStatus','Imágenes cargadas. Ya puedes explorar las categorías.');show('retryBox',false)}
   catch(e){source=null;throw e}
 }
 async function loadPublic(){
@@ -132,15 +132,9 @@ function renderConv(){
   if(['edge','sobel'].includes($('kernel').value)){min=Infinity;max=-Infinity;for(const v of a){min=Math.min(min,v);max=Math.max(max,v)}}
   paintGray($('convOriginal'),g,0,255);paintGray($('convMap'),a,min,max);paintGray($('poolMap'),p,min,max);
 }
-async function otherConv(){
-  const r=random(previewGroups())[0];convPixels=await rgbFor(r);renderConv();
-  const v=await source.feature(r);let max=0,zeros=0;for(const x of v){max=Math.max(max,x);if(x===0)zeros++}
-  const canvas=$('featureCanvas'),ctx=canvas.getContext('2d'),im=ctx.createImageData(64,32);
-  for(let i=0;i<v.length;i++){const t=Math.max(0,Math.min(1,v[i]/Math.max(.0001,max)));im.data.set([Math.round(238-222*t),Math.round(244-135*t),Math.round(243-138*t),255],i*4)}
-  ctx.putImageData(im,0,0);say('featureStats','2.048 valores · '+fmt(zeros)+' ceros · máximo '+dec(max));
-}
+async function otherConv(){convPixels=await rgbFor(random(previewGroups())[0]);renderConv()}
 $('otherConv').onclick=()=>work(otherConv);$('kernel').onchange=renderConv;$('pool').onchange=renderConv;
-function renderCounts(){const n=+$('trainSize').value,a=+$('augmentation').value;say('trainCount',fmt(n*(1+a)));say('trainBreakdown',fmt(n)+' originales + '+fmt(n*a)+' variantes')}
+function renderCounts(){const n=+$('trainSize').value,a=+$('augmentation').value;say('trainSizeValue',fmt(n));$('trainSize').setAttribute('aria-valuetext',fmt(n)+' imágenes originales');say('trainCount',fmt(n*(1+a)));say('trainBreakdown',fmt(n)+' originales + '+fmt(n*a)+' variantes')}
 async function otherAug(){
   const g=random(source.groups.slice(0,Math.min(200,+$('trainSize').value))),urls=await Promise.all(g.map(r=>source.image(r))),box=$('augGallery');box.replaceChildren();
   g.forEach((r,i)=>{const fig=document.createElement('figure'),im=document.createElement('img');im.src=urls[i];im.alt=names[r.label]+(r.variant?' transformado':' original');const caption=document.createElement('figcaption'),b=document.createElement('b');b.textContent=r.variant?'Variante '+r.variant:'Original · '+names[r.label];caption.append(b);if(r.transform){const t=r.transform;caption.append('Rotación '+Math.round(t.theta)+'° · zoom '+Number(t.zx).toFixed(2)+'×'+(t.flip_horizontal?' · reflejo':''))}fig.append(im,caption);box.append(fig)});
@@ -191,7 +185,7 @@ function renderRun(){const c=cfg();say('runConfig',describe(c)+' · '+c.epochs+'
 function dispose(){if(model){try{model.dispose()}catch{}model=null}if(opt){try{opt.dispose()}catch{}opt=null}trained=false;modelCfg=null}
 function resetEval(){groups=null;cell=null;testRecord=null;$('testImage').removeAttribute('src');$('testResult').replaceChildren();$('probabilities').replaceChildren();$('evalProgress').value=0;say('evalStatus','Aún no has evaluado el modelo.');show('evalResults',false);show('cellExample',false);show('photoResult',false);$('userPhoto').value='';say('photoStatus','')}
 function changed(){const c=cfg();if(modelCfg&&JSON.stringify(c)!==JSON.stringify(modelCfg)){dispose();resetMetrics(c);resetEval();say('trainStatus','Configuración modificada. Entrena de nuevo.')}renderCounts();renderNetwork();renderRun();if(checked)validate();refreshNav()}
-for(const id of ['trainSize','augmentation','layerCount','outputUnits','outputActivation','epochs'])$(id).addEventListener(id==='epochs'?'input':'change',()=>{if(id==='layerCount'){for(let i=+$('layerCount').value;i<layers.length;i++)layers[i]={units:null,activation:''};units()}changed()});
+for(const id of ['trainSize','augmentation','layerCount','outputUnits','outputActivation','epochs'])$(id).addEventListener(['epochs','trainSize'].includes(id)?'input':'change',()=>{if(id==='layerCount'){for(let i=+$('layerCount').value;i<layers.length;i++)layers[i]={units:null,activation:''};units()}changed()});
 function makeModel(c){const m=tf.sequential(),all=[...c.layers,{units:c.out,activation:c.outAct}];all.forEach((l,i)=>m.add(tf.layers.dense({units:l.units,activation:l.activation,...(i===0?{inputShape:[D]}:{})})));const o=tf.train.adam(.001);m.compile({optimizer:o,loss:'binaryCrossentropy',metrics:['accuracy']});return [m,o]}
 function selected(c){return source.groups.slice(0,c.size).flatMap(g=>g.slice(0,c.aug+1))}
 async function tensors(rows,status){
